@@ -113,7 +113,3 @@ Cada disciplina possui sua própria pasta identificada pelo código oficial da m
 - 💻 **Código-fonte / Scripts** - Implementação da solução proposta
 - 📚 **Documentação e Evidências** - Arquivos `.txt`, capturas de tela e relatórios em PDF
 - 🔧 **Dependências e Ambiente** - Listagem de tecnologias, comandos e ferramentas utilizadas
-
----
-
-> 💡 **Dica para avaliação:** Cada atividade foi desenvolvida seguindo as melhores práticas de ciência da computação e engenharia de software, incluindo documentação detalhada, evidências reais de execução e reprodutibilidade.
