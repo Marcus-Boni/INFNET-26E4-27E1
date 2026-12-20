@@ -1,0 +1,40 @@
+================================================================================
+EXERCICIO 8: GERENCIAMENTO DE PACOTES E IMPACTO NO SISTEMA
+================================================================================
+$ apt --version
+apt 2.4.15 (amd64)
+
+$ dpkg --version | head -n 2
+Debian 'dpkg' package management program version 1.21.1 (amd64).
+This is free software; see the GNU General Public License version 2 or
+
+$ apt-get -s install htop
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libnl-3-200 libnl-genl-3-200
+Suggested packages:
+  lm-sensors strace
+The following NEW packages will be installed:
+  htop libnl-3-200 libnl-genl-3-200
+0 upgraded, 3 newly installed, 0 to remove and 2 not upgraded.
+Inst libnl-3-200 (3.5.0-0.1 Ubuntu:22.04/jammy [amd64])
+Inst libnl-genl-3-200 (3.5.0-0.1 Ubuntu:22.04/jammy [amd64])
+Inst htop (3.0.5-7build2 Ubuntu:22.04/jammy [amd64])
+Conf libnl-3-200 (3.5.0-0.1 Ubuntu:22.04/jammy [amd64])
+Conf libnl-genl-3-200 (3.5.0-0.1 Ubuntu:22.04/jammy [amd64])
+Conf htop (3.0.5-7build2 Ubuntu:22.04/jammy [amd64])
+
+# Monitoramento de processos gerados durante operacao apt-get update:
+$ ps -eo pid,ppid,user,stat,%cpu,%mem,cmd --forest | grep -E 'apt-get|methods/http|gpgv'
+    650     507 root     S     0.0  0.0  \_ apt-get update
+    660     650 _apt     S     0.0  0.0  |   \_ /usr/lib/apt/methods/http
+    661     650 _apt     S     0.0  0.0  |   \_ /usr/lib/apt/methods/http
+
+$ head -n 8 /tmp/apt_update_ex08.out
+Hit:1 http://archive.ubuntu.com/ubuntu jammy InRelease
+Hit:2 http://archive.ubuntu.com/ubuntu jammy-updates InRelease
+Hit:3 http://security.ubuntu.com/ubuntu jammy-security InRelease
+Hit:4 http://archive.ubuntu.com/ubuntu jammy-backports InRelease
+Reading package lists...

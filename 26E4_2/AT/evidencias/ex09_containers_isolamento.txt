@@ -1,0 +1,53 @@
+﻿================================================================================
+EXERCICIO 9: CONTAINERS, ISOLAMENTO E MONITORAMENTO
+================================================================================
+$ docker run -d --name at-ex09-demo --rm python:3.11-slim sh -c "while true; do sleep 2; done"
+Container ID: 2d4bf67412ea3c67ca9ef50041eec5b2daaf0e0fe5e5fc48112d37e7a2ec09fe
+Host PID    : 31554
+
+$ docker ps --filter name=at-ex09-demo
+CONTAINER ID   IMAGE              STATUS        NAMES
+2d4bf67412ea   python:3.11-slim   Up 1 second   at-ex09-demo
+
+$ docker top at-ex09-demo -eo pid,ppid,user,stat,comm,args
+PID                 PPID                USER                STAT                COMMAND             COMMAND
+31554               31530               root                Ss                  sh                  sh -c while true; do sleep 2; done
+31567               31554               root                S                   sleep               sleep 2
+
+--- Host ps (containerd-shim e processo do container) ---
+    PID    PPID USER     STAT %CPU %MEM CMD
+  31530       1 root     Sl    0.5  0.0 /usr/bin/containerd-shim-runc-v2 -namespace moby -id 2d4bf67412ea3c67ca9ef50041eec5b2daaf0e0fe5e5fc48112d37e7a2ec09fe -address /run/containerd/containerd.sock
+  31554   31530 root     Ss    1.0  0.0 sh -c while true; do sleep 2; done
+  31567   31554 root     S     0.0  0.0 sleep 2
+--- Comparacao de Namespaces (Host PID 1 vs Container Host PID 31554) ---
+Host PID 1:
+cgroup -> cgroup:[4026531835]
+ipc -> ipc:[4026532208]
+mnt -> mnt:[4026532290]
+net -> net:[4026532231]
+pid -> pid:[4026532291]
+pid_for_children -> pid:[4026532291]
+uts -> uts:[4026532220]
+Container Host PID 31554:
+cgroup -> cgroup:[4026532543]
+ipc -> ipc:[4026532541]
+mnt -> mnt:[4026532539]
+net -> net:[4026532544]
+pid -> pid:[4026532542]
+pid_for_children -> pid:[4026532542]
+uts -> uts:[4026532540]
+
+# Controle do container a partir do host:
+$ docker pause at-ex09-demo
+CONTAINER ID   STATUS                  NAMES
+2d4bf67412ea   Up 2 seconds (Paused)   at-ex09-demo
+    PID    PPID STAT WCHAN                CMD
+  31554   31530 Ss   get_signal           sh -c while true; do sleep 2; done
+
+$ docker unpause at-ex09-demo
+CONTAINER ID   STATUS         NAMES
+2d4bf67412ea   Up 3 seconds   at-ex09-demo
+
+$ docker stop at-ex09-demo
+CONTAINER ID   STATUS    NAMES
+(container encerrado e removido automaticamente via --rm)

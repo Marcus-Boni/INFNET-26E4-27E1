@@ -1,0 +1,59 @@
+================================================================================
+EXERCICIO 2: NAVEGACAO AVANCADA E INSPECAO DE ARQUIVOS DO SISTEMA
+================================================================================
+$ cd /etc && pwd
+/etc
+
+$ ls -la /etc/os-release /etc/passwd /etc/hosts /etc/fstab
+-rw-r--r-- 1 root root   37 Dec 14 15:34 /etc/fstab
+-rw-r--r-- 1 root root  170 Dec 20 01:16 /etc/hosts
+lrwxrwxrwx 1 root root   21 Sep 10  2024 /etc/os-release -> ../usr/lib/os-release
+-rw-r--r-- 1 root root 1182 Dec 19 16:12 /etc/passwd
+
+$ ls -la /var/log | head -n 12
+total 652
+drwxr-xr-x  1 root root              4096 Dec 19 16:11 .
+drwxr-xr-x  1 root root              4096 Dec 14 15:41 ..
+-rw-r--r--  1 root root              9401 Dec 19 16:12 alternatives.log
+drwxr-xr-x  1 root root              4096 Dec 20 01:17 apt
+-rw-r--r--  1 root root             64549 Dec 14 15:34 bootstrap.log
+-rw-rw----  1 root utmp                 0 Dec 14 15:34 btmp
+-rw-r--r--  1 root root            219251 Dec 20 01:17 dpkg.log
+-rw-r--r--  1 root root             32032 Dec 19 16:12 faillog
+drwxr-sr-x+ 1 root systemd-journal   4096 Dec 20 01:16 journal
+-rw-rw-r--  1 root utmp            292292 Dec 19 16:12 lastlog
+drwx------  2 root root              4096 Dec 19 16:11 private
+
+$ file /etc/os-release /etc/passwd /var/log/dpkg.log /var/log/wtmp /usr/bin/ls
+/etc/os-release:   symbolic link to ../usr/lib/os-release
+/etc/passwd:       ASCII text
+/var/log/dpkg.log: ASCII text
+/var/log/wtmp:     data
+/usr/bin/ls:       ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=a455c7d9f7e6c6530cd08f34fdf68292be95b3b6, for GNU/Linux 3.2.0, stripped
+
+$ head -n 6 /etc/os-release
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="22.04"
+VERSION="22.04.5 LTS (Jammy Jellyfish)"
+VERSION_CODENAME=jammy
+ID=ubuntu
+
+$ tail -n 5 /var/log/dpkg.log
+2026-12-20 01:17:14 status half-configured pciutils:amd64 1:3.7.0-6
+2026-12-20 01:17:14 status installed pciutils:amd64 1:3.7.0-6
+2026-12-20 01:17:14 trigproc libc-bin:amd64 2.35-0ubuntu3.19 <none>
+2026-12-20 01:17:14 status half-configured libc-bin:amd64 2.35-0ubuntu3.19
+2026-12-20 01:17:14 status installed libc-bin:amd64 2.35-0ubuntu3.19
+
+# Monitoramento paralelo do processo de leitura:
+$ tail -f /var/log/dpkg.log > /dev/null &
+[1] 538
+
+$ ps -fp 538 -o pid,ppid,user,stat,%cpu,%mem,cmd
+    PID    PPID USER     STAT %CPU %MEM CMD
+    538     507 root     S     0.0  0.0 tail -f /var/log/dpkg.log
+
+$ lsof -p 538 | grep -E 'COMMAND|dpkg.log'
+COMMAND PID USER   FD   TYPE DEVICE SIZE/OFF   NODE NAME
+tail    538 root    3r   REG   0,87   219251 218112 /var/log/dpkg.log

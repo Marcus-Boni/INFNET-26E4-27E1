@@ -1,0 +1,44 @@
+================================================================================
+EXERCICIO 3: MANIPULACAO DE ARQUIVOS, PIPELINES E CONTROLE DE PROCESSOS
+================================================================================
+$ grep ' status installed ' /var/log/dpkg.log | wc -l
+386
+
+$ grep ' status installed ' /var/log/dpkg.log | awk '{print $1, $5}' | sort | tail -n 8
+2026-12-20 libc-bin:amd64
+2026-12-20 libpci3:amd64
+2026-12-20 libusb-1.0-0:amd64
+2026-12-20 lsof:amd64
+2026-12-20 pci.ids:all
+2026-12-20 pciutils:amd64
+2026-12-20 psmisc:amd64
+2026-12-20 usbutils:amd64
+
+# Pipeline em segundo plano e controle via sinais:
+$ (tail -n +1 -f /var/log/dpkg.log | grep --line-buffered ' status installed ' > /tmp/dpkg_filtrado.log) &
+[1]+   555 Running                 ( tail -n +1 -f /var/log/dpkg.log | grep --line-buffered ' status installed ' > /tmp/dpkg_filtrado.log ) &
+
+$ ps -o pid,ppid,stat,cmd -p 556,557  # Ativo (S)
+    PID    PPID STAT CMD
+    555     507 S    bash /workspace/run_exercises_1_to_11.sh
+    556     555 S    tail -n +1 -f /var/log/dpkg.log
+    557     555 S    grep --line-buffered  status installed 
+
+$ kill -STOP 556 557
+    PID    PPID STAT CMD
+    556     555 T    tail -n +1 -f /var/log/dpkg.log
+    557     555 T    grep --line-buffered  status installed 
+
+$ kill -CONT 556 557
+    PID    PPID STAT CMD
+    556     555 S    tail -n +1 -f /var/log/dpkg.log
+    557     555 S    grep --line-buffered  status installed 
+
+$ kill -TERM 556 557
+$ wc -l /tmp/dpkg_filtrado.log
+386 /tmp/dpkg_filtrado.log
+$ tail -n 4 /tmp/dpkg_filtrado.log
+2026-12-20 01:17:14 status installed libusb-1.0-0:amd64 2:1.0.25-1ubuntu2
+2026-12-20 01:17:14 status installed usbutils:amd64 1:014-1build1
+2026-12-20 01:17:14 status installed pciutils:amd64 1:3.7.0-6
+2026-12-20 01:17:14 status installed libc-bin:amd64 2.35-0ubuntu3.19

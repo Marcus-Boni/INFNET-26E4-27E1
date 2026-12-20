@@ -1,0 +1,38 @@
+================================================================================
+EXERCICIO 5: INFRAESTRUTURA DE DISPOSITIVOS E SYSFS
+================================================================================
+$ ls -l /sys/block | grep -E 'sd[a-e]|loop0'
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 loop0 -> ../devices/virtual/block/loop0
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 sda -> ../devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:0/block/sda
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 sdb -> ../devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:1/block/sdb
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 sdc -> ../devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:2/block/sdc
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 sdd -> ../devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:3/block/sdd
+lrwxrwxrwx 1 root root 0 Dec 20 01:17 sde -> ../devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:4/block/sde
+
+$ cat /sys/block/sdd/device/vendor /sys/block/sdd/device/model /sys/block/sdd/size /sys/block/sdd/queue/scheduler /sys/block/sdd/queue/rotational
+Vendor     : Msft    
+Model      : Virtual Disk    
+Size(sect) : 2147483648 (1024 GiB)
+Scheduler  : [none] mq-deadline kyber 
+Rotational : 1
+Stat       :    38161     9815  1595618    17323    53739    56382  2836504   138553        0    36308   197642     8898      741 2095269744      759    23513    41005
+
+$ ls -la /sys/class/input
+total 0
+drwxr-xr-x  2 root root 0 Dec 20 01:17 .
+drwxr-xr-x 71 root root 0 Dec 20 01:16 ..
+
+$ cat /proc/bus/input/devices
+(vazio em ambiente WSL2 headless sem dispositivos HID fisicos acoplados)
+
+$ ls /sys/class/tty | head -n 12
+console hvc0 hvc1 hvc2 hvc3 hvc4 hvc5 hvc6 hvc7 ptmx tty tty0 
+
+# Monitoramento de processo lendo /sys/block/sdd/*:
+$ ps -fp 604 -o pid,ppid,stat,%cpu,%mem,comm
+    PID    PPID STAT %CPU %MEM COMMAND         COMMAND
+    604     507 S     0.0  0.0 python3         python3 -c  import time with open("/sys/block/sdd/stat") as f1, open("/sys/block/sdd/queue/scheduler") as f2:     _ = f1.read(), f2.read()     time.sleep(2) 
+
+$ ls -l /proc/604/fd | grep sys
+lr-x------ 1 root root 64 Dec 20 01:20 3 -> /sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:3/block/sdd/stat
+lr-x------ 1 root root 64 Dec 20 01:20 4 -> /sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/fd1d2cbd-ce7c-535c-966b-eb5f811c95f0/host0/target0:0:0/0:0:0:3/block/sdd/queue/scheduler

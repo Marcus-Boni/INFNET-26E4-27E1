@@ -1,0 +1,75 @@
+================================================================================
+EXERCICIO 11: PARALELISMO EM PYTHON E MONITORAMENTO DE PROCESSOS
+================================================================================
+$ python3 -u src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file logs/montecarlo_nativo.log
+==============================================================================
+SIMULAÇÃO MONTE CARLO — APROXIMAÇÃO DE PI (PYTHON MULTIPROCESSING + ASYNCIO)
+==============================================================================
+Host PID: 878 | CPUs visíveis: 16 | Modo: both | Total amostras: 32,000,000
+Chunking: n_tasks=80, samples_partial=400,000, workers=4, async_tasks=24
+------------------------------------------------------------------------------
+[1] Executando versão SERIAL (1 processo)...
+    -> Serial concluído | PID=878 | Pi=3.14172675 (erro=1.34e-04) | Tempo=6.8828 s
+[2] Executando versão PARALELA (4 workers, 80 blocos, 24 tasks asyncio)...
+    -> Paralelo concluído | Main PID=878 | Worker PIDs=[1049, 1050, 1051, 1052] | Pi=3.14158763 (erro=5.03e-06) | Tempo=2.0245 s
+    -> Asyncio: 24 tasks concorrentes | Total ticks=198 | Max jitter=2.23 ms | Log=/workspace/logs/montecarlo_nativo.log
+------------------------------------------------------------------------------
+COMPARAÇÃO EXPLÍCITA — SERIAL vs. PARALELO
+  Pi real (math.pi)  : 3.14159265
+  Serial   (1 proc)  : Pi = 3.14172675 | Wall-clock = 6.8828 s
+  Paralelo (4 procs) : Pi = 3.14158763 | Wall-clock = 2.0245 s
+  Speedup obtido     : 3.40x (eficiência: 85.0%)
+==============================================================================
+
+# Monitoramento simultaneo durante a fase paralela (Multiplos processos Python + CPU):
+$ pstree -p 878
+python3(878)-+-python3(1049)
+             |-python3(1050)
+             |-python3(1051)
+             |-python3(1052)
+             |-{python3}(1048)
+             |-{python3}(1053)
+             |-{python3}(1054)
+             `-{python3}(1055)
+
+$ ps -eo pid,ppid,stat,%cpu,%mem,rss,psr,comm,args | grep monte_carlo_pi
+    PID    PPID STAT %CPU %MEM   RSS PSR COMMAND         COMMAND
+    878     507 Sl   87.5  0.1 20956  14 python3         python3 -u /workspace/src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file /workspace/logs/montecarlo_nativo.log
+   1049     878 R     111  0.0 15252  11 python3         python3 -u /workspace/src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file /workspace/logs/montecarlo_nativo.log
+   1050     878 R     111  0.0 15380  12 python3         python3 -u /workspace/src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file /workspace/logs/montecarlo_nativo.log
+   1051     878 R     111  0.0 15380   5 python3         python3 -u /workspace/src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file /workspace/logs/montecarlo_nativo.log
+   1052     878 R     111  0.0 15380   1 python3         python3 -u /workspace/src/monte_carlo_pi.py --mode both --workers 4 --n-tasks 80 --chunk-size 400000 --async-tasks 24 --log-file /workspace/logs/montecarlo_nativo.log
+
+$ top -b -n 2 -d 0.5 -p <main+workers> (2a amostra)
+top - 01:20:23 up 15 min,  0 users,  load average: 0.35, 0.30, 0.48
+Tasks:   5 total,   4 running,   1 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 25.2 us,  0.1 sy,  0.0 ni, 74.5 id,  0.0 wa,  0.0 hi,  0.1 si,  0.0 st
+MiB Mem :  15642.2 total,  14243.1 free,    724.8 used,    674.4 buff/cache
+MiB Swap:   4096.0 total,   4096.0 free,      0.0 used.  14637.5 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+   1049 root      20   0  102108  15252   3328 R 100.0   0.1   0:01.77 python3
+   1050 root      20   0  102108  15380   3456 R 100.0   0.1   0:01.78 python3
+   1051 root      20   0  102108  15380   3456 R 100.0   0.1   0:01.77 python3
+   1052 root      20   0  102108  15380   3456 R 100.0   0.1   0:01.77 python3
+    878 root      20   0  323304  20956   9088 S   4.0   0.1   0:07.02 python3
+
+# Verificacao do log continuo gerado em paralelo:
+$ wc -l logs/montecarlo_nativo.log
+100 /workspace/logs/montecarlo_nativo.log
+
+$ head -n 6 logs/montecarlo_nativo.log
+[2026-12-20T01:20:21.657Z] [START] writer_pid=878 mode=parallel total_samples=32000000 workers=4 n_tasks=80 samples_partial=400000 pool_chunksize=1 async_tasks=24
+[2026-12-20T01:20:21.772Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1051 task=003/080 (  1.2%) samples_partial=400000 acc_samples=400000 pi_partial=3.138570
+[2026-12-20T01:20:21.779Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1049 task=001/080 (  2.5%) samples_partial=400000 acc_samples=800000 pi_partial=3.138470
+[2026-12-20T01:20:21.785Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1052 task=004/080 (  3.8%) samples_partial=400000 acc_samples=1200000 pi_partial=3.138020
+[2026-12-20T01:20:21.787Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1050 task=002/080 (  5.0%) samples_partial=400000 acc_samples=1600000 pi_partial=3.138702
+[2026-12-20T01:20:21.864Z] [ASYNC_MONITOR#01] writer_pid=878 progress=4/80 (  5.0%) ticks=1 event_loop_jitter_ms=1.42
+
+$ tail -n 6 logs/montecarlo_nativo.log
+[2026-12-20T01:20:23.610Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1051 task=077/080 ( 96.2%) samples_partial=400000 acc_samples=30800000 pi_partial=3.141651
+[2026-12-20T01:20:23.655Z] [ASYNC_MONITOR#02] writer_pid=878 progress=77/80 ( 96.2%) ticks=9 event_loop_jitter_ms=0.88
+[2026-12-20T01:20:23.655Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1050 task=078/080 ( 97.5%) samples_partial=400000 acc_samples=31200000 pi_partial=3.141657
+[2026-12-20T01:20:23.670Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1049 task=079/080 ( 98.8%) samples_partial=400000 acc_samples=31600000 pi_partial=3.141603
+[2026-12-20T01:20:23.677Z] [POOL_PROGRESS] writer_pid=878 worker_pid=1052 task=080/080 (100.0%) samples_partial=400000 acc_samples=32000000 pi_partial=3.141588
+[2026-12-20T01:20:23.680Z] [FINISH] writer_pid=878 progress=100.0% pi_est=3.14158763 wall_seconds=2.0245 worker_pids=[1049, 1050, 1051, 1052] async_tasks=24 async_total_ticks=198

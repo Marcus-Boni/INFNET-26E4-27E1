@@ -1,0 +1,48 @@
+================================================================================
+EXERCICIO 7: INICIALIZACAO DO SISTEMA E SYSTEMD
+================================================================================
+$ systemctl list-units --type=service --state=running --no-pager --no-legend
+  cron.service             loaded active running Regular background program processing daemon
+  dbus.service             loaded active running D-Bus System Message Bus
+  systemd-journald.service loaded active running Journal Service
+  systemd-logind.service   loaded active running User Login Management
+  systemd-resolved.service loaded active running Network Name Resolution
+
+$ systemctl status systemd-journald.service --no-pager
+● systemd-journald.service - Journal Service
+     Loaded: loaded (/lib/systemd/system/systemd-journald.service; static)
+     Active: active (running) since Sun 2026-12-20 01:16:47 UTC; 3min 20s ago
+TriggeredBy: ● systemd-journald.socket
+             ● systemd-journald-audit.socket
+             ● systemd-journald-dev-log.socket
+       Docs: man:systemd-journald.service(8)
+             man:journald.conf(5)
+   Main PID: 22 (systemd-journal)
+     Status: "Processing requests..."
+      Tasks: 1 (limit: 18758)
+     Memory: 5.7M
+        CPU: 116ms
+     CGroup: /docker/f4870f4c0529303eddd17f7ce4b62ff38cf9aece442b88e8ce45cf73320317d1/system.slice/systemd-journald.service
+
+$ systemctl show systemd-journald.service -p ActiveState,SubState,MainPID,MemoryCurrent,ControlGroup
+MainPID=22
+ControlGroup=/docker/f4870f4c0529303eddd17f7ce4b62ff38cf9aece442b88e8ce45cf73320317d1/system.slice/systemd-journald.service
+MemoryCurrent=5988352
+ActiveState=active
+SubState=running
+
+$ ps -fp 22 -o pid,ppid,user,stat,%cpu,%mem,rss,comm,args
+    PID    PPID USER     STAT %CPU %MEM   RSS COMMAND         COMMAND
+     22       1 root     S<s   0.0  0.0 11140 systemd-journal /lib/systemd/systemd-journald
+
+$ lsof -p 22 | head -n 10
+COMMAND   PID USER   FD      TYPE             DEVICE SIZE/OFF   NODE NAME
+systemd-j  22 root  cwd       DIR               0,87     4096 218150 /
+systemd-j  22 root  rtd       DIR               0,87     4096 218150 /
+systemd-j  22 root  txt       REG               0,87   162176 215324 /usr/lib/systemd/systemd-journald
+systemd-j  22 root  mem       REG               8,48          215324 /usr/lib/systemd/systemd-journald (path dev=0,87)
+systemd-j  22 root  mem       REG               8,48          218173 /var/log/journal/521bbb8f6ca74cba94d83bb074e84500/system.journal (path dev=0,87)
+systemd-j  22 root  mem       REG               8,48          205976 /usr/lib/x86_64-linux-gnu/libcap-ng.so.0.0.0 (path dev=0,87)
+systemd-j  22 root  mem       REG               8,48          205967 /usr/lib/x86_64-linux-gnu/libaudit.so.1.0.0 (path dev=0,87)
+systemd-j  22 root  mem       REG               8,48          206006 /usr/lib/x86_64-linux-gnu/libgpg-error.so.0.32.1 (path dev=0,87)
+systemd-j  22 root  mem       REG               8,48          206063 /usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.10.4 (path dev=0,87)

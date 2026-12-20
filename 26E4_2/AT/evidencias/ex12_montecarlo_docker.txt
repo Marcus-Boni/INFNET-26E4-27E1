@@ -1,0 +1,78 @@
+﻿================================================================================
+EXERCICIO 12: INTEGRACAO TOTAL - MONTE CARLO EM PYTHON, PARALELISMO E DOCKER
+================================================================================
+$ docker images at-montecarlo:latest
+REPOSITORY      TAG       IMAGE ID       SIZE
+at-montecarlo   latest    321dbd3fcaf8   187MB
+
+$ docker run -d --name at-ex12-mc -v "$PWD/logs:/logs" at-montecarlo:latest --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+Container ID : 7742b8c922c84f9dba6fcdc988ff8a19fae632ba74c06a3f3483ee09459eac30
+Main Host PID: 31855
+
+# Monitoramento no host durante a simulacao Monte Carlo paralela:
+$ docker stats --no-stream at-ex12-mc
+NAME         CPU %     MEM USAGE / LIMIT     MEM %     PIDS
+at-ex12-mc   399.98%   31.66MiB / 15.28GiB   0.20%     9
+
+$ docker top at-ex12-mc -eo pid,ppid,stat,pcpu,pmem,rss,psr,comm,args
+PID                 PPID                STAT                %CPU                %MEM                RSS                 PSR                 COMMAND             COMMAND
+31855               31832               Ssl                 28.0                0.1                 28608               14                  python3             python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+31871               31855               R                   98.8                0.1                 23132               10                  python3             python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+31872               31855               R                   98.8                0.1                 23132               3                   python3             python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+31873               31855               R                   98.8                0.1                 23132               5                   python3             python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+31874               31855               R                   98.8                0.1                 23132               13                  python3             python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+
+# Visao direta dos processos no namespace PID do host Linux (shim + main + 4 workers):
+$ ps -eo pid,ppid,stat,%cpu,%mem,rss,psr,cmd | grep -E 'containerd-shim|monte_carlo_pi'
+    PID    PPID STAT %CPU %MEM   RSS PSR CMD
+  31832       1 Sl    0.6  0.0 10624   2 /usr/bin/containerd-shim-runc-v2 -namespace moby -id 7742b8c922c84f9dba6fcdc988ff8a19fae632ba74c06a3f3483ee09459eac30 -address /run/containerd/containerd.sock
+  31855   31832 Ssl  13.3  0.1 28608   4 python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+  31871   31855 R     119  0.1 23132  10 python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+  31872   31855 R     119  0.1 23132   3 python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+  31873   31855 R     119  0.1 23132   5 python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+  31874   31855 R     119  0.1 23132  13 python3 -u /app/monte_carlo_pi.py --mode parallel --workers 4 --n-tasks 100 --chunk-size 1000000 --async-tasks 24 --log-file /logs/montecarlo_docker.log
+--- Arvore de processos no host (pstree a partir do Main Host PID 31855) ---
+
+# Saida final do container (exit code 0):
+$ docker logs at-ex12-mc
+==============================================================================
+SIMULAÇÃO MONTE CARLO — APROXIMAÇÃO DE PI (PYTHON MULTIPROCESSING + ASYNCIO)
+==============================================================================
+Host PID: 1 | CPUs visíveis: 16 | Modo: parallel | Total amostras: 100,000,000
+Chunking: n_tasks=100, samples_partial=1,000,000, workers=4, async_tasks=24
+------------------------------------------------------------------------------
+[1] Executando versão PARALELA (4 workers, 100 blocos, 24 tasks asyncio)...
+    -> Paralelo concluído | Main PID=1 | Worker PIDs=[8, 9, 10, 11] | Pi=3.14175908 (erro=1.66e-04) | Tempo=5.4660 s
+    -> Asyncio: 24 tasks concorrentes | Total ticks=541 | Max jitter=3.75 ms | Log=/logs/montecarlo_docker.log
+==============================================================================
+
+# Comparacao direta (mesmos 32.000.000 pontos do Ex11 em container Docker):
+==============================================================================
+SIMULAÇÃO MONTE CARLO — APROXIMAÇÃO DE PI (PYTHON MULTIPROCESSING + ASYNCIO)
+==============================================================================
+Host PID: 1 | CPUs visíveis: 16 | Modo: parallel | Total amostras: 32,000,000
+Chunking: n_tasks=80, samples_partial=400,000, workers=4, async_tasks=24
+------------------------------------------------------------------------------
+[1] Executando versão PARALELA (4 workers, 80 blocos, 24 tasks asyncio)...
+    -> Paralelo concluído | Main PID=1 | Worker PIDs=[8, 9, 10, 11] | Pi=3.14158763 (erro=5.03e-06) | Tempo=1.7647 s
+    -> Asyncio: 24 tasks concorrentes | Total ticks=164 | Max jitter=2.68 ms | Log=/logs/montecarlo_docker_32m.log
+==============================================================================
+
+# Persistencia do log fora do container (volume montado no host):
+Arquivo: logs/montecarlo_docker.log (149 linhas, 21542 bytes)
+
+--- Primeiras 6 linhas ---
+[2026-12-20T01:22:38.904Z] [START] writer_pid=1 mode=parallel total_samples=100000000 workers=4 n_tasks=100 samples_partial=1000000 pool_chunksize=1 async_tasks=24
+[2026-12-20T01:22:39.108Z] [ASYNC_MONITOR#01] writer_pid=1 progress=0/100 (  0.0%) ticks=1 event_loop_jitter_ms=1.15
+[2026-12-20T01:22:39.128Z] [ASYNC_MONITOR#02] writer_pid=1 progress=0/100 (  0.0%) ticks=1 event_loop_jitter_ms=1.23
+[2026-12-20T01:22:39.148Z] [ASYNC_MONITOR#03] writer_pid=1 progress=0/100 (  0.0%) ticks=1 event_loop_jitter_ms=1.00
+[2026-12-20T01:22:39.152Z] [POOL_PROGRESS] writer_pid=1 worker_pid=10 task=003/100 (  1.0%) samples_partial=1000000 acc_samples=1000000 pi_partial=3.139496
+[2026-12-20T01:22:39.164Z] [POOL_PROGRESS] writer_pid=1 worker_pid=11 task=004/100 (  2.0%) samples_partial=1000000 acc_samples=2000000 pi_partial=3.140428
+
+--- Ultimas 6 linhas ---
+[2026-12-20T01:22:44.255Z] [POOL_PROGRESS] writer_pid=1 worker_pid=11 task=097/100 ( 97.0%) samples_partial=1000000 acc_samples=97000000 pi_partial=3.141810
+[2026-12-20T01:22:44.273Z] [POOL_PROGRESS] writer_pid=1 worker_pid=8 task=098/100 ( 98.0%) samples_partial=1000000 acc_samples=98000000 pi_partial=3.141774
+[2026-12-20T01:22:44.283Z] [POOL_PROGRESS] writer_pid=1 worker_pid=10 task=099/100 ( 99.0%) samples_partial=1000000 acc_samples=99000000 pi_partial=3.141756
+[2026-12-20T01:22:44.336Z] [ASYNC_MONITOR#01] writer_pid=1 progress=99/100 ( 99.0%) ticks=27 event_loop_jitter_ms=0.54
+[2026-12-20T01:22:44.364Z] [POOL_PROGRESS] writer_pid=1 worker_pid=9 task=100/100 (100.0%) samples_partial=1000000 acc_samples=100000000 pi_partial=3.141759
+[2026-12-20T01:22:44.368Z] [FINISH] writer_pid=1 progress=100.0% pi_est=3.14175908 wall_seconds=5.4660 worker_pids=[8, 9, 10, 11] async_tasks=24 async_total_ticks=541

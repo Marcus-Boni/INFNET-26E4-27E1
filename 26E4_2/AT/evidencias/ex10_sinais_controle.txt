@@ -1,0 +1,27 @@
+================================================================================
+EXERCICIO 10: PROCESSOS, SINAIS E CONTROLE MANUAL
+================================================================================
+$ python3 -c 'import time; time.sleep(300)' &
+[1] 867
+
+# 1) Processo ativo (estado S - Interruptible Sleep):
+$ ps -p 867 -o pid,ppid,stat,ni,%cpu,%mem,cmd
+    PID    PPID STAT  NI %CPU %MEM CMD
+    867     507 S      0  0.0  0.0 python3 -c import time; time.sleep(300)
+
+# 2) Envio de SIGSTOP (19) -> pausa execucao (estado T - Stopped):
+$ kill -SIGSTOP 867 && ps -p 867 -o pid,ppid,stat,ni,%cpu,%mem,cmd
+    PID    PPID STAT  NI %CPU %MEM CMD
+    867     507 T      0  0.0  0.0 python3 -c import time; time.sleep(300)
+
+# 3) Envio de SIGCONT (18) -> retoma execucao (estado S):
+$ kill -SIGCONT 867 && ps -p 867 -o pid,ppid,stat,ni,%cpu,%mem,cmd
+    PID    PPID STAT  NI %CPU %MEM CMD
+    867     507 S      0  0.0  0.0 python3 -c import time; time.sleep(300)
+
+# 4) Envio de SIGTERM (15) -> encerramento controlado (codigo de saida 143 = 128 + 15):
+$ kill -SIGTERM 867 && wait 867; echo "exit=$?"
+exit=143
+$ ps -p 867 -o pid,stat,cmd
+    PID STAT CMD
+(processo 867 encerrado)
