@@ -1,0 +1,71 @@
+================================================================================
+EXERCÍCIO 10: USO DE CGROUPS E CONTROLE DE RECURSOS (systemd-cgtop)
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+
+1. MONITORAMENTO DE CPU E MEMÓRIA POR CONTROL GROUP (systemd-cgtop)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemd-cgtop -b -n 2 --depth=3
+Control Group                               Tasks   %CPU   Memory  Input/s Output/s
+/                                           9    0.5   104.2M        -        -
+init.scope                                  4    0.2    89.0M        -        -
+sys-kernel-debug.mount                      -      -    28.0K        -        -
+sys-kernel-tracing.mount                    -      -     4.0K        -        -
+system.slice                                5      -    12.8M        -        -
+system.slice/cron.service                   1      -   336.0K        -        -
+system.slice/dbus.service                   1      -   656.0K        -        -
+system.slice/system-modprobe.slice          -      -     4.0K        -        -
+system.slice/systemd-journald.service       1      -     5.6M        -        -
+system.slice/systemd-logind.service         1      -     1.3M        -        -
+system.slice/systemd-resolved.service       1      -     4.5M        -        -
+
+2. HIERARQUIA COMPLETA DOS GRUPOS DE CONTROLE (systemd-cgls)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemd-cgls --no-pager
+Control group /:
+-.slice
+├─init.scope 
+│ ├─   1 /sbin/init
+│ ├─ 722 bash /workspace/run_exercises.sh
+│ └─1279 systemd-cgls --no-pager
+└─system.slice 
+  ├─cron.service 
+  │ └─854 /usr/sbin/cron -f -P
+  ├─systemd-journald.service 
+  │ └─22 /lib/systemd/systemd-journald
+  ├─systemd-resolved.service 
+  │ └─33 /lib/systemd/systemd-resolved
+  ├─dbus.service 
+  │ └─36 @dbus-daemon --system --address=systemd: --nofork --nopidfile --system…
+  └─systemd-logind.service 
+    └─38 /lib/systemd/systemd-logind
+
+3. CONTROLADORES CGROUP V2 HABILITADOS NO KERNEL (/sys/fs/cgroup)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ cat /sys/fs/cgroup/cgroup.controllers
+cpuset cpu io memory hugetlb pids rdma
+
+marcus@ubuntu-wsl:~$ cat /sys/fs/cgroup/memory.current
+110022656 bytes
+
+4. EVIDÊNCIAS RELEVANTES E OBSERVAÇÕES TÉCNICAS
+--------------------------------------------------------------------------------
+- O comando 'systemd-cgtop' funciona de forma análoga ao 'top', porém agregando o
+  consumo de recursos (Tasks, %CPU, Memory, Input/s e Output/s) por Control Group
+  (cgroup) em vez de apenas por processo individual.
+- Hierarquia unificada (cgroup v2) observada:
+  * '/' (raiz)           — Contabiliza a soma global de tarefas e memória de todo o
+                           sistema sob gerenciamento do systemd.
+  * 'init.scope'         — Agrupa o próprio PID 1 (/sbin/init) e processos auxiliares
+                           diretamente atrelados ao escopo inicial.
+  * 'system.slice'       — Fatia principal dos serviços de sistema, subdividida em
+                           cgroups individuais por serviço ('systemd-journald.service',
+                           'systemd-resolved.service', 'systemd-logind.service',
+                           'dbus.service' e 'cron.service'), permitindo visualizar
+                           exatamente quanto de memória cada daemon consome.
+- Controladores ativos no cgroup v2 (cpuset cpu io memory hugetlb pids rdma): permitem impor limites
+  rígidos de memória (MemoryMax=), fatias/quotas de CPU (CPUQuota=), teto de tarefas
+  (TasksMax=) e largura de banda de I/O — formando, junto aos namespaces (Exercício 9),
+  os dois pilares do isolamento de containers no Linux.
+================================================================================

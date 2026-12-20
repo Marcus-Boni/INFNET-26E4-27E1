@@ -1,0 +1,71 @@
+================================================================================
+EXERCÍCIO 5: INSPEÇÃO DETALHADA DE SERVIÇOS COM SYSTEMD
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Serviço escolhido: cron.service (Regular background program processing daemon)
+
+1. INSPEÇÃO COMPLETA COM systemctl status cron.service
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl status cron.service --no-pager
+● cron.service - Regular background program processing daemon
+     Loaded: loaded (/lib/systemd/system/cron.service; enabled; vendor preset: enabled)
+     Active: active (running) since Sat 2026-12-19 16:15:15 UTC; 1min 14s ago
+       Docs: man:cron(8)
+   Main PID: 290 (cron)
+      Tasks: 1 (limit: 18758)
+     Memory: 340.0K
+        CPU: 2ms
+     CGroup: /system.slice/cron.service
+             └─290 /usr/sbin/cron -f -P
+
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+
+2. PROPRIEDADES ESTRUTURADAS DA UNIDADE (systemctl show)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl show cron.service -p Id,Description,LoadState,ActiveState,SubState,MainPID,MemoryCurrent,FragmentPath,UnitFileState --no-pager
+MainPID=290
+MemoryCurrent=348160
+Id=cron.service
+Description=Regular background program processing daemon
+LoadState=loaded
+ActiveState=active
+SubState=running
+FragmentPath=/lib/systemd/system/cron.service
+UnitFileState=enabled
+
+3. DEFINIÇÃO DO ARQUIVO DE UNIDADE (systemctl cat cron.service)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl cat cron.service --no-pager
+# /lib/systemd/system/cron.service
+[Unit]
+Description=Regular background program processing daemon
+Documentation=man:cron(8)
+After=remote-fs.target nss-user-lookup.target
+
+[Service]
+EnvironmentFile=-/etc/default/cron
+ExecStart=/usr/sbin/cron -f -P $EXTRA_OPTS
+IgnoreSIGPIPE=false
+KillMode=process
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+
+4. IDENTIFICAÇÃO DOS ELEMENTOS-CHAVE E ANÁLISE TÉCNICA
+--------------------------------------------------------------------------------
+- Serviço analisado : cron.service (daemon agendador de tarefas periódicas).
+- Estado atual      : Active: active (running) — unidade carregada a partir de
+                      /lib/systemd/system/cron.service e habilitada no boot (enabled).
+- Main PID          : 290 (processo '/usr/sbin/cron -f -P' em foreground gerenciado
+                      diretamente pelo systemd).
+- Grupo de Controle : /system.slice/cron.service — isola e contabiliza recursos do daemon
+                      (tarefas ativas, memória consumida e tempo de CPU).
+- Logs recentes     : As linhas finais exibem automaticamente os registros do journald
+                      associados à unidade, mostrando a confirmação de inicialização pelo
+                      systemd[1], a criação do pidfile pelo cron[290] e a execução
+                      de jobs @reboot.
+================================================================================

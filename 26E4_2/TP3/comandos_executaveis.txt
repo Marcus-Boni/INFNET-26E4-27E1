@@ -1,0 +1,72 @@
+================================================================================
+EXERCÍCIO 1: PROGRAMAS, COMANDOS E EXECUTÁVEIS NO LINUX
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Host: ubuntu-wsl | Data: 2026-12-19 16:16:29 UTC
+
+1. SELEÇÃO DOS TRÊS COMANDOS ANALISADOS
+--------------------------------------------------------------------------------
+Para demonstrar as principais formas de manifestação de programas no Linux, foram
+selecionados três comandos representativos de categorias distintas:
+  1) cd          — Comando interno do shell (shell builtin)
+  2) ls          — Alias de shell que aponta para binário ELF compilado
+  3) lsb_release — Script interpretado em Python (ASCII text executable)
+
+2. LOCALIZAÇÃO DO CAMINHO COM O COMANDO which
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ which cd
+(nao encontrado no PATH - codigo de saida 1)
+
+marcus@ubuntu-wsl:~$ which ls
+/usr/bin/ls
+
+marcus@ubuntu-wsl:~$ which lsb_release
+/usr/bin/lsb_release
+
+3. CLASSIFICAÇÃO DO TIPO DE COMANDO COM type (E type -a)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ type -a cd
+cd is a shell builtin
+
+marcus@ubuntu-wsl:~$ type -a ls
+ls is aliased to `ls --color=auto'
+ls is /usr/bin/ls
+ls is /bin/ls
+
+marcus@ubuntu-wsl:~$ type -a lsb_release
+lsb_release is /usr/bin/lsb_release
+lsb_release is /bin/lsb_release
+
+4. INSPEÇÃO DO FORMATO DOS EXECUTÁVEIS COM file
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ file /usr/bin/ls
+/usr/bin/ls: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=a455c7d9f7e6c6530cd08f34fdf68292be95b3b6, for GNU/Linux 3.2.0, stripped
+
+marcus@ubuntu-wsl:~$ file /usr/bin/lsb_release
+/usr/bin/lsb_release: Python script, ASCII text executable
+
+# Verificação complementar do próprio comando which (link simbólico -> script POSIX):
+marcus@ubuntu-wsl:~$ file /usr/bin/which
+/usr/bin/which: symbolic link to /etc/alternatives/which
+marcus@ubuntu-wsl:~$ file -L /usr/bin/which
+/usr/bin/which: POSIX shell script, ASCII text executable
+
+5. CONCLUSÕES TÉCNICAS
+--------------------------------------------------------------------------------
+- 'cd' é um shell builtin (comando interno do GNU Bash). Por essa razão, 'which cd'
+  não encontra nenhum binário nos diretórios listados em $PATH: ele precisa alterar
+  o diretório de trabalho (cwd) do próprio processo do shell, algo impossível para
+  um processo filho externo.
+- 'ls' demonstra a precedência de resolução do shell: em sessões interativas, 'type -a'
+  identifica primeiro o alias ('ls --color=auto') e, abaixo dele, o binário externo
+  em /usr/bin/ls (/bin/ls via merged-/usr). O comando 'file' confirma tratar-se de
+  um executável binário compilado ELF 64-bit PIE para arquitetura x86-64, ligado
+  dinamicamente ao carregador /lib64/ld-linux-x86-64.so.2.
+- 'lsb_release' é um comando externo localizado em /usr/bin/lsb_release, porém NÃO é
+  um binário compilado em código de máquina: o 'file' revela um script Python em texto
+  ASCII executado via shebang (#!/usr/bin/python3).
+- Diferenciar builtins, aliases, scripts interpretados e binários ELF é essencial em
+  automação (evitar dependência de aliases em scripts), depuração (verificar qual
+  executável de $PATH será carregado) e segurança (auditar binários e links simbólicos).
+================================================================================

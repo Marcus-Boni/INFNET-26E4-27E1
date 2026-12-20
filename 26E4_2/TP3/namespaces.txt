@@ -1,0 +1,74 @@
+================================================================================
+EXERCÍCIO 9: INTRODUÇÃO PRÁTICA A CONTAINERS VIA NAMESPACES
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+
+1. VISUALIZAÇÃO DOS NAMESPACES ATIVOS NO SISTEMA (lsns)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ lsns
+        NS TYPE   NPROCS PID USER            COMMAND
+4026531837 user        8   1 root            /sbin/init
+4026532463 mnt         6   1 root            /sbin/init
+4026532464 uts         7   1 root            /sbin/init
+4026532465 ipc         8   1 root            /sbin/init
+4026532466 pid         8   1 root            /sbin/init
+4026532467 cgroup      8   1 root            /sbin/init
+4026532468 net         8   1 root            /sbin/init
+4026532536 time        8   1 root            /sbin/init
+4026532539 mnt         1  33 systemd-resolve /lib/systemd/systemd-resolved
+4026532608 uts         1  38 root            /lib/systemd/systemd-logind
+4026532609 mnt         1  38 root            /lib/systemd/systemd-logind
+
+2. NAMESPACES ASSOCIADOS AO PROCESSO INICIAL (/proc/1/ns)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ ls -l /proc/1/ns
+total 0
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 cgroup -> cgroup:[4026532467]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 ipc -> ipc:[4026532465]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 mnt -> mnt:[4026532463]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 net -> net:[4026532468]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 pid -> pid:[4026532466]
+lrwxrwxrwx 1 root root 0 Dec 19 16:15 pid_for_children -> pid:[4026532466]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 time -> time:[4026532536]
+lrwxrwxrwx 1 root root 0 Dec 19 16:15 time_for_children -> time:[4026532536]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 user -> user:[4026531837]
+lrwxrwxrwx 1 root root 0 Dec 19 16:12 uts -> uts:[4026532464]
+
+3. PROCESSOS EM EXECUÇÃO RELACIONADOS AOS NAMESPACES (ps)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ ps -eo pid,ppid,user,comm --sort=pid
+    PID    PPID USER     COMMAND
+      1       0 root     systemd
+     22       1 root     systemd-journal
+     33       1 systemd+ systemd-resolve
+     36       1 message+ dbus-daemon
+     38       1 root     systemd-logind
+    722       0 root     bash
+    854       1 root     cron
+   1271     722 root     ps
+
+4. RELAÇÃO ENTRE NAMESPACES, PROCESSOS E CONTAINERS (OBSERVAÇÕES TÉCNICAS)
+--------------------------------------------------------------------------------
+- O utilitário 'lsns' expõe todos os 8 tipos de namespaces do kernel Linux ativos:
+  * user   — Mapeamento isolado de UIDs/GIDs (privilégios e rootless containers)
+  * mnt    — Árvore própria de pontos de montagem (isolamento do sistema de arquivos)
+  * uts    — Hostname e domínio NIS independentes por ambiente
+  * ipc    — Filas de mensagens, semáforos e memória compartilhada System V/POSIX
+  * pid    — Árvore isolada de PIDs (permitindo que o processo inicial veja PID 1)
+  * cgroup — Visão virtualizada da hierarquia de cgroups em /proc/self/cgroup
+  * net    — Pilha de rede isolada (interfaces, rotas, portas e tabelas netfilter)
+  * time   — Relógios monotônicos e de boot independentes
+- Relação direta com processos em execução observada no 'lsns':
+  * O PID 1 (/sbin/init — systemd) é o processo raiz que compartilha os namespaces
+    base do sistema com a maioria dos daemons (cron, dbus, systemd-journald).
+  * Observa-se isolamento adicional já aplicado pelo próprio systemd (sandboxing):
+    - systemd-resolved (PID 33, usuário systemd-resolve) possui um
+      namespace 'mnt' dedicado (NPROCS=1), protegendo o sistema de arquivos do host.
+    - systemd-logind (PID 38) possui namespaces 'mnt' e 'uts' exclusivos
+      (NPROCS=1), impedindo alterações acidentais de hostname ou montagens globais.
+- Relação com containers (Docker/containerd/Podman): um container Linux não é uma
+  máquina virtual com kernel próprio; ele é um processo comum do kernel hospedeiro
+  executado dentro de um conjunto recém-criado de namespaces (via syscalls clone/unshare)
+  combinados com cgroups para limitar recursos.
+================================================================================

@@ -1,0 +1,66 @@
+================================================================================
+EXERCÍCIO 11: MANIPULAÇÃO AVANÇADA DE ARQUIVOS COM O EDITOR VI / VIM
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Editor utilizado:
+VIM - Vi IMproved 8.2 (2019 Dec 12, compiled Dec 16 2026 01:40:14)
+Included patches: 1-16, 647, 17-579, 1969, 580-647, 678, 648-1848, 4975, 5016, 5023, 5072, 2068, 1849-1854, 1857, 1855-1857, 1331, 1858, 1858-1859, 1873, 1860-1969, 1992, 1970-1992, 2010, 1993-2068, 2106, 2069-2106, 2108, 2107-2109, 2109-3995, 4563, 4646, 4774, 4895, 4899, 4901, 4919, 213, 1840, 1846-1847, 2110-2112, 2121, 280
+
+Arquivo criado e editado exclusivamente no vi/vim: config_vi.txt
+
+1. COMANDOS E ATALHOS DO VI/VIM UTILIZADOS E FINALIDADE DE CADA OPERAÇÃO
+--------------------------------------------------------------------------------
+| Ordem | Modo        | Comando / Atalho                 | Finalidade da Operação                                                      |
+|-------|-------------|----------------------------------|-----------------------------------------------------------------------------|
+|  01   | Shell       | vim config_vi.txt                | Cria e abre o arquivo config_vi.txt exclusivamente no editor vi/vim.        |
+|  02   | Normal->Ins | i                                | Entra em modo de inserção ANTES do cursor para digitar as linhas iniciais   |
+|       |             |                                  | estruturadas da configuração ([servidor_aplicacao], ambiente, host, porta,  |
+|       |             |                                  | workers, linha_temporaria e log_arquivo).                                   |
+|  03   | Inserção    | Esc                              | Retorna do modo de inserção para o modo normal.                             |
+|  04   | Normal      | gg                               | Move o cursor diretamente para a primeira linha do arquivo.                 |
+|  05   | Normal->Ins | O                                | Abre uma nova linha ACIMA da linha atual e entra em modo de inserção para   |
+|       |             |                                  | adicionar o cabeçalho do arquivo de configuração.                           |
+|  06   | Normal      | G                                | Navega diretamente para a última linha do arquivo.                          |
+|  07   | Normal->Ins | o                                | Abre uma nova linha ABAIXO da linha atual e entra em modo de inserção para  |
+|       |             |                                  | incluir a diretiva 'diretorio_dados=/var/lib/desenvolvimento/dados'.        |
+|  08   | Normal      | /porta + Enter                   | Executa busca incremental para frente pelo termo 'porta', posicionando o    |
+|       |             |                                  | cursor exatamente na linha 'porta=8080'.                                    |
+|  09   | Normal->Ins | $ seguido de a                   | Move ao final da linha ('$') e entra em modo de inserção APÓS o cursor      |
+|       |             |                                  | ('a') para acrescentar o comentário ' # porta HTTP padrao'.                 |
+|  10   | Normal      | 2G -> yy -> G -> p               | Vai à linha 2 (separador), copia (yank) a linha completa com 'yy', move ao  |
+|       |             |                                  | final do arquivo com 'G' e cola a linha copiada abaixo com 'p'.             |
+|  11   | Normal      | /linha_temporaria + Enter -> dd  | Localiza a linha 'linha_temporaria=remover_em_producao' e apaga a linha     |
+|       |             |                                  | inteira em modo normal utilizando 'dd'.                                     |
+|  12   | Normal      | u                                | Desfaz (undo) a exclusão da linha, restaurando 'linha_temporaria' na tela.  |
+|  13   | Normal      | Ctrl+r                           | Refaz (redo) a exclusão desfeita, removendo novamente a linha obsoleta.     |
+|  14   | Normal      | /desenvolvimento + Enter         | Localiza ocorrências do termo 'desenvolvimento' no arquivo antes da troca.  |
+|  15   | Comando     | :%s/desenvolvimento/producao/g   | Substitui globalmente ('%') todas as ocorrências por linha ('g') do termo   |
+|       |             |                                  | 'desenvolvimento' por 'producao' em todo o arquivo (3 substituições).       |
+|  16   | Comando     | :wq + Enter                      | Salva explicitamente as alterações em disco (':w') e encerra o vi (':q').   |
+
+2. CONTEÚDO FINAL VERIFICADO DE config_vi.txt (COM NUMERAÇÃO DE LINHAS)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ nl -ba config_vi.txt
+     1	# Arquivo de configuracao criado exclusivamente com vi/vim (TP3)
+     2	# --------------------------------------------------
+     3	[servidor_aplicacao]
+     4	ambiente=producao
+     5	host=127.0.0.1
+     6	porta=8080 # porta HTTP padrao
+     7	workers=4
+     8	log_arquivo=/var/log/producao/app.log
+     9	diretorio_dados=/var/lib/producao/dados
+    10	# --------------------------------------------------
+
+3. CONSIDERAÇÕES TÉCNICAS SOBRE O USO PROFISSIONAL DO VI/VIM
+--------------------------------------------------------------------------------
+- A separação entre Modo Normal (navegação e manipulação estrutural), Modo de
+  Inserção (entrada de texto via i, a, o, O) e Modo de Linha de Comando (':', '/')
+  evita edições acidentais em arquivos críticos de produção (como /etc/fstab,
+  /etc/ssh/sshd_config e units do systemd).
+- Comandos compostos e determinísticos como 'yy'/'p' (yank/paste), 'dd' (deleção
+  atômica de linha), 'u'/'Ctrl+r' (controle seguro de histórico de edição) e
+  ':%s/origem/destino/g' (refatoração global com regex) tornam o vi/vim indispensável
+  em servidores Linux acessados remotamente via SSH sem interface gráfica.
+================================================================================

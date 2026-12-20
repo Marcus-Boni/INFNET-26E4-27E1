@@ -1,0 +1,128 @@
+================================================================================
+EXERCÍCIO 2: ESTADO GLOBAL DO SISTEMA APÓS A INICIALIZAÇÃO
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Host: ubuntu-wsl | Data: 2026-12-19 16:16:29 UTC
+
+1. INSPEÇÃO DO ESTADO GLOBAL COM systemctl status
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl is-system-running
+running
+
+marcus@ubuntu-wsl:~$ systemctl status --no-pager
+● ubuntu-wsl
+    State: running
+     Jobs: 0 queued
+   Failed: 0 units
+    Since: Sat 2026-12-19 16:12:30 UTC; 3min 58s ago
+   CGroup: /
+           ├─init.scope 
+           │ ├─  1 /sbin/init
+           │ ├─722 bash /workspace/run_exercises.sh
+           │ └─778 systemctl status --no-pager
+           └─system.slice 
+             ├─cron.service 
+             │ └─290 /usr/sbin/cron -f -P
+             ├─systemd-journald.service 
+             │ └─22 /lib/systemd/systemd-journald
+             ├─systemd-resolved.service 
+             │ └─33 /lib/systemd/systemd-resolved
+             ├─dbus.service 
+             │ └─36 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+             └─systemd-logind.service 
+               └─38 /lib/systemd/systemd-logind
+
+2. SERVIÇOS ATIVOS (active — running / exited)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl list-units --type=service --state=active --no-pager
+  UNIT                               LOAD   ACTIVE SUB     DESCRIPTION
+  cron.service                       loaded active running Regular background program processing daemon
+  dbus.service                       loaded active running D-Bus System Message Bus
+  systemd-journal-flush.service      loaded active exited  Flush Journal to Persistent Storage
+  systemd-journald.service           loaded active running Journal Service
+  systemd-logind.service             loaded active running User Login Management
+  systemd-resolved.service           loaded active running Network Name Resolution
+  systemd-sysctl.service             loaded active exited  Apply Kernel Variables
+  systemd-sysusers.service           loaded active exited  Create System Users
+  systemd-tmpfiles-setup-dev.service loaded active exited  Create Static Device Nodes in /dev
+  systemd-tmpfiles-setup.service     loaded active exited  Create Volatile Files and Directories
+  systemd-update-utmp.service        loaded active exited  Record System Boot/Shutdown in UTMP
+  systemd-user-sessions.service      loaded active exited  Permit User Sessions
+
+LOAD   = Reflects whether the unit definition was properly loaded.
+ACTIVE = The high-level unit activation state, i.e. generalization of SUB.
+SUB    = The low-level unit activation state, values depend on unit type.
+12 loaded units listed.
+
+3. SERVIÇOS INATIVOS (inactive — dead / masked / sob demanda)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl list-units --type=service --state=inactive --all --no-pager
+  UNIT                                 LOAD      ACTIVE   SUB  DESCRIPTION
+  apt-daily-upgrade.service            loaded    inactive dead Daily apt upgrade and clean activities
+  apt-daily.service                    loaded    inactive dead Daily apt download activities
+● auditd.service                       not-found inactive dead auditd.service
+● connman.service                      not-found inactive dead connman.service
+● console-getty.service                masked    inactive dead console-getty.service
+● display-manager.service              not-found inactive dead display-manager.service
+  dpkg-db-backup.service               loaded    inactive dead Daily dpkg database backup service
+  e2scrub_all.service                  loaded    inactive dead Online ext4 Metadata Check for All Filesystems
+  e2scrub_reap.service                 loaded    inactive dead Remove Stale Online ext4 Metadata Check Snapshots
+  emergency.service                    loaded    inactive dead Emergency Shell
+  fstrim.service                       loaded    inactive dead Discard unused blocks on filesystems from /etc/fstab
+  getty-static.service                 loaded    inactive dead getty on tty2-tty6 if dbus and logind are not available
+● getty@tty1.service                   masked    inactive dead getty@tty1.service
+  kmod-static-nodes.service            loaded    inactive dead Create List of Static Device Nodes
+  modprobe@configfs.service            loaded    inactive dead Load Kernel Module configfs
+  modprobe@drm.service                 loaded    inactive dead Load Kernel Module drm
+  modprobe@efi_pstore.service          loaded    inactive dead Load Kernel Module efi_pstore
+  motd-news.service                    loaded    inactive dead Message of the Day
+● NetworkManager.service               not-found inactive dead NetworkManager.service
+● plymouth-start.service               not-found inactive dead plymouth-start.service
+  rescue.service                       loaded    inactive dead Rescue Shell
+● syslog.service                       not-found inactive dead syslog.service
+  systemd-ask-password-console.service loaded    inactive dead Dispatch Password Requests to Console
+  systemd-ask-password-wall.service    loaded    inactive dead Forward Password Requests to Wall
+  systemd-binfmt.service               loaded    inactive dead Set Up Additional Binary Formats
+  systemd-boot-system-token.service    loaded    inactive dead Store a System Token in an EFI Variable
+  systemd-initctl.service              loaded    inactive dead initctl Compatibility Daemon
+  systemd-machine-id-commit.service    loaded    inactive dead Commit a transient machine-id on disk
+  systemd-modules-load.service         loaded    inactive dead Load Kernel Modules
+  systemd-networkd.service             loaded    inactive dead Network Configuration
+  systemd-pstore.service               loaded    inactive dead Platform Persistent Storage Archival
+  systemd-random-seed.service          loaded    inactive dead Load/Save Random Seed
+● systemd-remount-fs.service           masked    inactive dead systemd-remount-fs.service
+  systemd-tmpfiles-clean.service       loaded    inactive dead Cleanup of Temporary Directories
+● systemd-udevd.service                not-found inactive dead systemd-udevd.service
+● systemd-update-done.service          not-found inactive dead systemd-update-done.service
+  systemd-update-utmp-runlevel.service loaded    inactive dead Record Runlevel Change in UTMP
+● systemd-vconsole-setup.service       not-found inactive dead systemd-vconsole-setup.service
+
+LOAD   = Reflects whether the unit definition was properly loaded.
+ACTIVE = The high-level unit activation state, i.e. generalization of SUB.
+SUB    = The low-level unit activation state, values depend on unit type.
+38 loaded units listed.
+To show all installed unit files use 'systemctl list-unit-files'.
+
+4. EVIDÊNCIAS RELEVANTES OBSERVADAS
+--------------------------------------------------------------------------------
+- Estado global do gerenciador de inicialização: 'running', com 0 jobs
+  na fila ('Jobs: 0 queued') e nenhuma unidade com falha ('Failed: 0 units'),
+  confirmando que o processo de boot foi concluído de forma íntegra.
+- Hierarquia de grupos de controle (CGroup: /): o PID 1 (/sbin/init -> systemd)
+  opera dentro de 'init.scope', enquanto os daemons de sistema ficam organizados
+  sob 'system.slice'.
+- Serviços ativos em execução contínua (active/running):
+  * cron.service             — Agendador de tarefas periódicas em segundo plano
+  * dbus.service             — Barramento IPC de mensagens do sistema (D-Bus)
+  * systemd-journald.service — Coleta e indexação centralizada de logs do sistema
+  * systemd-logind.service   — Gerenciamento de sessões e logins de usuários
+  * systemd-resolved.service — Resolução local de nomes DNS
+- Serviços ativos oneshot (active/exited): unidades de inicialização pontual como
+  'systemd-journal-flush.service', 'systemd-sysctl.service', 'systemd-sysusers.service'
+  e 'systemd-tmpfiles-setup.service' que aplicam configurações no boot e encerram com sucesso.
+- Serviços inativos (inactive/dead): tarefas agendadas por timers ('apt-daily.service',
+  'apt-daily-upgrade.service', 'dpkg-db-backup.service', 'fstrim.service') que permanecem
+  dormentes até serem disparadas, além de serviços mascarados ('getty@tty1.service',
+  'console-getty.service') não utilizados neste ambiente.
+================================================================================

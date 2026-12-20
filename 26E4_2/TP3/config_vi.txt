@@ -1,0 +1,10 @@
+# Arquivo de configuracao criado exclusivamente com vi/vim (TP3)
+# --------------------------------------------------
+[servidor_aplicacao]
+ambiente=producao
+host=127.0.0.1
+porta=8080 # porta HTTP padrao
+workers=4
+log_arquivo=/var/log/producao/app.log
+diretorio_dados=/var/lib/producao/dados
+# --------------------------------------------------

@@ -1,0 +1,119 @@
+================================================================================
+EXERCÍCIO 3: ANÁLISE CRONOLÓGICA DO PROCESSO DE BOOT
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Host: ubuntu-wsl | Data: 2026-12-19 16:16:29 UTC
+
+1. IDENTIFICAÇÃO DO BOOT ATUAL
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ journalctl --list-boots --no-pager
+ 0 e316d01d102e406d9487e08b7a9bed88 Sat 2026-12-19 16:12:30 UTC—Sat 2026-12-19 16:16:19 UTC
+
+2. INÍCIO DOS LOGS DO BOOT ATUAL (journalctl -b)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ journalctl -b --no-pager | head -n 20
+Dec 19 16:12:30 ubuntu-wsl kernel: Linux version 6.6.87.2-microsoft-standard-WSL2 (root@439a258ad544) (gcc (GCC) 11.2.0, GNU ld (GNU Binutils) 2.37) #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025
+Dec 19 16:12:30 ubuntu-wsl kernel: Command line: initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=16 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+Dec 19 16:12:30 ubuntu-wsl kernel: KERNEL supported cpus:
+Dec 19 16:12:30 ubuntu-wsl kernel:   Intel GenuineIntel
+Dec 19 16:12:30 ubuntu-wsl kernel:   AMD AuthenticAMD
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-provided physical RAM map:
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-e820: [mem 0x00000000000e0000-0x00000000000e0fff] reserved
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-e820: [mem 0x0000000000100000-0x00000000001fffff] ACPI data
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-e820: [mem 0x0000000000200000-0x00000000f7ffffff] usable
+Dec 19 16:12:30 ubuntu-wsl kernel: BIOS-e820: [mem 0x0000000100000000-0x00000003f1dfffff] usable
+Dec 19 16:12:30 ubuntu-wsl kernel: NX (Execute Disable) protection: active
+Dec 19 16:12:30 ubuntu-wsl kernel: APIC: Static calls initialized
+Dec 19 16:12:30 ubuntu-wsl kernel: DMI not present or invalid.
+Dec 19 16:12:30 ubuntu-wsl kernel: Hypervisor detected: Microsoft Hyper-V
+Dec 19 16:12:30 ubuntu-wsl kernel: Hyper-V: privilege flags low 0xae7f, high 0x3b8030, hints 0x900c2c, misc 0xe0bed7b6
+Dec 19 16:12:30 ubuntu-wsl kernel: Hyper-V: Nested features: 0x4a0000
+Dec 19 16:12:30 ubuntu-wsl kernel: Hyper-V: LAPIC Timer Frequency: 0xc3500
+Dec 19 16:12:30 ubuntu-wsl kernel: Hyper-V: Using hypercall for remote TLB flush
+Dec 19 16:12:30 ubuntu-wsl kernel: clocksource: hyperv_clocksource_tsc_page: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+
+3. FILTRAGEM DE MENSAGENS DO SYSTEMD (journalctl -b -t systemd)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ journalctl -b -t systemd --no-pager | head -n 35
+Dec 19 16:12:30 ubuntu-wsl systemd[23]: modprobe@configfs.service: Executable /sbin/modprobe missing, skipping: No such file or directory
+Dec 19 16:12:30 ubuntu-wsl systemd[24]: modprobe@drm.service: Executable /sbin/modprobe missing, skipping: No such file or directory
+Dec 19 16:12:30 ubuntu-wsl systemd[25]: modprobe@efi_pstore.service: Executable /sbin/modprobe missing, skipping: No such file or directory
+Dec 19 16:12:30 ubuntu-wsl systemd[1]: Starting Flush Journal to Persistent Storage...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Finished Flush Journal to Persistent Storage.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting Create Volatile Files and Directories...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Finished Create Volatile Files and Directories.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting Network Name Resolution...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting Record System Boot/Shutdown in UTMP...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Finished Record System Boot/Shutdown in UTMP.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target System Initialization.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Daily apt download activities.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Daily apt upgrade and clean activities.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Daily dpkg database backup timer.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Periodic ext4 Online Metadata Check for All Filesystems.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Condition check resulted in Discard unused blocks once a week being skipped.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Message of the Day.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Daily Cleanup of Temporary Directories.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target Basic System.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target Timer Units.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Listening on D-Bus System Message Bus Socket.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started D-Bus System Message Bus.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting Remove Stale Online ext4 Metadata Check Snapshots...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Condition check resulted in getty on tty2-tty6 if dbus and logind are not available being skipped.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target Login Prompts.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting User Login Management...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Starting Permit User Sessions...
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Finished Permit User Sessions.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: e2scrub_reap.service: Deactivated successfully.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Finished Remove Stale Online ext4 Metadata Check Snapshots.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Network Name Resolution.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started User Login Management.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target Multi-User System.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Reached target Graphical Interface.
+
+4. FILTRAGEM DE SERVIÇOS ESSENCIAIS (journald, dbus e cron)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ journalctl -b -u systemd-journald.service -u dbus.service -u cron.service --no-pager
+Dec 19 16:12:30 ubuntu-wsl systemd-journald[22]: Journal started
+Dec 19 16:12:30 ubuntu-wsl systemd-journald[22]: Runtime Journal (/run/log/journal/521bbb8f6ca74cba94d83bb074e84500) is 8.0M, max 782.1M, 774.1M free.
+Dec 19 16:12:30 ubuntu-wsl systemd-journald[22]: Time spent on flushing to /var/log/journal/521bbb8f6ca74cba94d83bb074e84500 is 4.493ms for 523 entries.
+Dec 19 16:12:30 ubuntu-wsl systemd-journald[22]: System Journal (/var/log/journal/521bbb8f6ca74cba94d83bb074e84500) is 8.0M, max 4.0G, 3.9G free.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:12:31 ubuntu-wsl systemd[1]: Started D-Bus System Message Bus.
+Dec 19 16:12:31 ubuntu-wsl cron[35]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:12:31 ubuntu-wsl cron[35]: (CRON) INFO (Running @reboot jobs)
+Dec 19 16:15:13 ubuntu-wsl systemd[1]: Stopping Regular background program processing daemon...
+Dec 19 16:15:13 ubuntu-wsl systemd[1]: cron.service: Deactivated successfully.
+Dec 19 16:15:13 ubuntu-wsl systemd[1]: Stopped Regular background program processing daemon.
+Dec 19 16:15:14 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:15:14 ubuntu-wsl cron[283]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:15:14 ubuntu-wsl cron[283]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: Stopping Regular background program processing daemon...
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: cron.service: Deactivated successfully.
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: Stopped Regular background program processing daemon.
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+
+5. ANÁLISE TÉCNICA DA SEQUÊNCIA CRONOLÓGICA
+--------------------------------------------------------------------------------
+- O parâmetro '-b' (ou '-b 0') restringe a consulta do journal binário exclusivamente
+  às mensagens produzidas desde a inicialização atual do sistema, eliminando ruído
+  de boots anteriores.
+- Nos primeiros instantes, o kernel Linux (6.6.87.2-microsoft-standard-WSL2) registra a linha de comando
+  de boot ('Command line: initrd=\initrd.img ...'), detecção de CPUs suportadas e mapa
+  de memória física (BIOS-e820).
+- Na sequência, o PID 1 (systemd) assume o espaço de usuário, ordenando a subida por
+  targets e dependências:
+  1) 'systemd-journald' inicializa e transfere logs voláteis para armazenamento persistente
+     ('Flush Journal to Persistent Storage').
+  2) 'systemd-tmpfiles-setup' cria diretórios voláteis em /run e /tmp.
+  3) O target 'System Initialization' (sysinit.target) e 'Basic System' (basic.target)
+     são alcançados, ativando timers e o socket do barramento D-Bus.
+  4) Os serviços essenciais ('dbus.service', 'systemd-resolved.service', 'systemd-logind.service'
+     e 'cron.service') sobem em paralelo respeitando suas diretivas After=/Requires=.
+- Essa visão cronológica unificada (kernel + systemd + daemons) permite identificar
+  rapidamente gargalos de inicialização, timeouts ou falhas de dependência.
+================================================================================

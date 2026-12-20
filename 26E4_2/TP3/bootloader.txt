@@ -1,0 +1,56 @@
+================================================================================
+EXERCÍCIO 4: INSPEÇÃO DO BOOT LOADER (bootctl status)
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Host: ubuntu-wsl | Data: 2026-12-19 16:16:29 UTC
+
+1. EXECUÇÃO DO COMANDO bootctl status
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ bootctl status
+Couldn't find EFI system partition. It is recommended to mount it to /boot or /efi.
+Alternatively, use --esp-path= to specify path to mount point.
+System:
+    Not booted with EFI
+
+2. EVIDÊNCIAS COMPLEMENTARES DO KERNEL E PARÂMETROS DE CARREGAMENTO
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ uname -a
+Linux ubuntu-wsl 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+
+marcus@ubuntu-wsl:~$ cat /proc/cmdline
+initrd=\initrd.img WSL_ROOT_INIT=1 panic=-1 nr_cpus=16 hv_utils.timesync_implicit=1 console=hvc0 debug pty.legacy_count=0 WSL_ENABLE_CRASH_DUMP=1
+
+marcus@ubuntu-wsl:~$ systemd-detect-virt
+wsl
+
+marcus@ubuntu-wsl:~$ ls -ld /sys/firmware/efi
+ls: cannot access '/sys/firmware/efi': No such file or directory
+
+marcus@ubuntu-wsl:~$ ls -la /boot
+total 8
+drwxr-xr-x 2 root root 4096 Apr 18  2022 .
+drwxr-xr-x 1 root root 4096 Dec 19 16:12 ..
+
+3. ANÁLISE TÉCNICA DAS EVIDÊNCIAS OBSERVADAS
+--------------------------------------------------------------------------------
+- Resultado do 'bootctl status': o utilitário reportou explicitamente
+  "System: Not booted with EFI" e a ausência de uma partição EFI System Partition
+  (ESP) montada em /boot ou /efi, o que é confirmado pela inexistência do diretório
+  virtual /sys/firmware/efi.
+- Por que isso ocorre neste ambiente: o sistema executa sob o kernel Linux do WSL2
+  (6.6.87.2-microsoft-standard-WSL2), que é carregado diretamente pela camada de virtualização leve do
+  Hyper-V (direct kernel boot), sem emular firmware UEFI completo nem acionar um
+  boot loader tradicional em disco (como systemd-boot ou GRUB2).
+- Evidências diretas do carregador e do kernel em /proc/cmdline:
+  * initrd=\initrd.img         — Imagem initramfs inicial carregada em memória pelo
+                                 hipervisor WSL2 antes da montagem do rootfs.
+  * WSL_ROOT_INIT=1            — Parâmetro do inicializador do ambiente WSL2.
+  * nr_cpus=16                 — Limite de vCPUs expostas ao kernel Linux.
+  * console=hvc0               — Console paravirtualizado do Hyper-V.
+  * Kernel ativo               — Linux 6.6.87.2-microsoft-standard-WSL2 (SMP PREEMPT_DYNAMIC x86_64).
+- Em um servidor físico ou VM com firmware UEFI + systemd-boot, 'bootctl status'
+  exibe ainda: versão do firmware UEFI, estado do Secure Boot, versão do systemd-boot,
+  UUID da partição ESP (/boot/efi ou /efi), entradas configuradas em loader/entries/*.conf
+  e o caminho da imagem vmlinuz e initrd selecionados como padrão.
+================================================================================

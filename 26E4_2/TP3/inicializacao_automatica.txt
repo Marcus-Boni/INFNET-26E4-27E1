@@ -1,0 +1,72 @@
+================================================================================
+EXERCÍCIO 7: CONFIGURAÇÃO DE INICIALIZAÇÃO AUTOMÁTICA DE SERVIÇOS
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Serviço gerenciado: cron.service
+
+1. VERIFICAÇÃO DO ESTADO INICIAL DE INICIALIZAÇÃO NO BOOT
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ systemctl is-enabled cron.service
+enabled
+
+marcus@ubuntu-wsl:~$ ls -la /etc/systemd/system/multi-user.target.wants/cron.service
+lrwxrwxrwx 1 root root 32 Dec 19 16:15 /etc/systemd/system/multi-user.target.wants/cron.service -> /lib/systemd/system/cron.service
+
+2. DESABILITANDO A INICIALIZAÇÃO AUTOMÁTICA (systemctl disable)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl disable cron.service
+Synchronizing state of cron.service with SysV service script with /lib/systemd/systemd-sysv-install.
+Executing: /lib/systemd/systemd-sysv-install disable cron
+Removed /etc/systemd/system/multi-user.target.wants/cron.service.
+
+marcus@ubuntu-wsl:~$ systemctl is-enabled cron.service
+disabled
+
+marcus@ubuntu-wsl:~$ ls -la /etc/systemd/system/multi-user.target.wants/cron.service
+ls: cannot access '/etc/systemd/system/multi-user.target.wants/cron.service': No such file or directory
+
+3. REABILITANDO A INICIALIZAÇÃO AUTOMÁTICA (systemctl enable)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl enable cron.service
+Synchronizing state of cron.service with SysV service script with /lib/systemd/systemd-sysv-install.
+Executing: /lib/systemd/systemd-sysv-install enable cron
+Created symlink /etc/systemd/system/multi-user.target.wants/cron.service → /lib/systemd/system/cron.service.
+
+marcus@ubuntu-wsl:~$ systemctl is-enabled cron.service
+enabled
+
+4. RECARREGANDO AS DEFINIÇÕES DO SYSTEMD (systemctl daemon-reload)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl daemon-reload
+(Executado com sucesso — código de saída: 0)
+
+5. DOCUMENTAÇÃO DO ESTADO FINAL DO SERVIÇO
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ ls -la /etc/systemd/system/multi-user.target.wants/cron.service
+lrwxrwxrwx 1 root root 32 Dec 19 16:16 /etc/systemd/system/multi-user.target.wants/cron.service -> /lib/systemd/system/cron.service
+
+marcus@ubuntu-wsl:~$ systemctl status cron.service --no-pager | head -n 8
+● cron.service - Regular background program processing daemon
+     Loaded: loaded (/lib/systemd/system/cron.service; enabled; vendor preset: enabled)
+     Active: active (running) since Sat 2026-12-19 16:16:31 UTC; 1s ago
+       Docs: man:cron(8)
+   Main PID: 854 (cron)
+      Tasks: 1 (limit: 18758)
+     Memory: 336.0K
+        CPU: 2ms
+
+6. ANÁLISE TÉCNICA
+--------------------------------------------------------------------------------
+- 'systemctl disable cron.service' remove o link simbólico em
+  /etc/systemd/system/multi-user.target.wants/cron.service (definido na seção
+  [Install] -> WantedBy=multi-user.target da unit), impedindo que o daemon seja
+  iniciado automaticamente nos próximos boots — sem interromper a instância já em execução.
+- 'systemctl enable cron.service' recria esse link simbólico apontando para
+  /lib/systemd/system/cron.service, restaurando a subida automática no boot.
+- 'systemctl daemon-reload' instrui o PID 1 (systemd) a reler todos os arquivos de
+  unidade em disco e reconstruir a árvore de dependências em memória, etapa obrigatória
+  sempre que arquivos .service são criados ou alterados manualmente.
+- Estado final documentado: cron.service permanece 'enabled' (início automático no boot)
+  e 'active (running)' no runtime atual.
+================================================================================

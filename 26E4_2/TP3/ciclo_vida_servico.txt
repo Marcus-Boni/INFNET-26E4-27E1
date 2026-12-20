@@ -1,0 +1,92 @@
+================================================================================
+EXERCÍCIO 6: CONTROLE DO CICLO DE VIDA DE SERVIÇOS
+================================================================================
+Aluno: Marcus Boni
+Ambiente: Ubuntu 22.04.5 LTS — Kernel 6.6.87.2-microsoft-standard-WSL2 (x86_64)
+Serviço não crítico escolhido: cron.service
+
+1. ESTADO INICIAL ANTES DAS OPERAÇÕES
+--------------------------------------------------------------------------------
+Estado inicial : active
+Main PID       : 290
+
+2. ETAPA 1 — INTERROMPENDO O SERVIÇO (systemctl stop cron.service)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl stop cron.service
+marcus@ubuntu-wsl:~$ systemctl status cron.service --no-pager
+○ cron.service - Regular background program processing daemon
+     Loaded: loaded (/lib/systemd/system/cron.service; enabled; vendor preset: enabled)
+     Active: inactive (dead) since Sat 2026-12-19 16:16:29 UTC; 1s ago
+       Docs: man:cron(8)
+    Process: 290 ExecStart=/usr/sbin/cron -f -P $EXTRA_OPTS (code=killed, signal=TERM)
+   Main PID: 290 (code=killed, signal=TERM)
+        CPU: 3ms
+
+Dec 19 16:15:15 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:15:15 ubuntu-wsl cron[290]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+Dec 19 16:16:29 ubuntu-wsl systemd[1]: Stopping Regular background program processing daemon...
+Dec 19 16:16:29 ubuntu-wsl systemd[1]: cron.service: Deactivated successfully.
+Dec 19 16:16:29 ubuntu-wsl systemd[1]: Stopped Regular background program processing daemon.
+
+Efeito observado: O systemd enviou sinal SIGTERM ao processo PID 290,
+encerrou o daemon de forma controlada (code=killed, signal=TERM) e transitou o estado
+para 'inactive' (inactive/dead), com Main PID = 0.
+
+3. ETAPA 2 — INICIANDO O SERVIÇO (systemctl start cron.service)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl start cron.service
+marcus@ubuntu-wsl:~$ systemctl status cron.service --no-pager
+● cron.service - Regular background program processing daemon
+     Loaded: loaded (/lib/systemd/system/cron.service; enabled; vendor preset: enabled)
+     Active: active (running) since Sat 2026-12-19 16:16:30 UTC; 1s ago
+       Docs: man:cron(8)
+   Main PID: 847 (cron)
+      Tasks: 1 (limit: 18758)
+     Memory: 360.0K
+        CPU: 2ms
+     CGroup: /system.slice/cron.service
+             └─847 /usr/sbin/cron -f -P
+
+Dec 19 16:16:30 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:16:30 ubuntu-wsl cron[847]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:16:30 ubuntu-wsl cron[847]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+
+Efeito observado: O systemd iniciou uma nova instância do daemon '/usr/sbin/cron -f -P',
+alocando um NOVO identificador de processo (Main PID = 847) e retornando
+o estado da unidade para 'active' (active/running).
+
+4. ETAPA 3 — REINICIANDO O SERVIÇO (systemctl restart cron.service)
+--------------------------------------------------------------------------------
+marcus@ubuntu-wsl:~$ sudo systemctl restart cron.service
+marcus@ubuntu-wsl:~$ systemctl status cron.service --no-pager
+● cron.service - Regular background program processing daemon
+     Loaded: loaded (/lib/systemd/system/cron.service; enabled; vendor preset: enabled)
+     Active: active (running) since Sat 2026-12-19 16:16:31 UTC; 1s ago
+       Docs: man:cron(8)
+   Main PID: 854 (cron)
+      Tasks: 1 (limit: 18758)
+     Memory: 336.0K
+        CPU: 2ms
+     CGroup: /system.slice/cron.service
+             └─854 /usr/sbin/cron -f -P
+
+Dec 19 16:16:31 ubuntu-wsl systemd[1]: Started Regular background program processing daemon.
+Dec 19 16:16:31 ubuntu-wsl cron[854]: (CRON) INFO (pidfile fd = 3)
+Dec 19 16:16:31 ubuntu-wsl cron[854]: (CRON) INFO (Skipping @reboot jobs -- not system startup)
+
+Efeito observado: O comando 'restart' executou atomicamente a parada da instância
+anterior (PID 847) seguida de nova inicialização, gerando um terceiro
+identificador de processo (Main PID = 854) em estado 'active'.
+
+5. RESUMO COMPARATIVO DO CICLO DE VIDA
+--------------------------------------------------------------------------------
+- Inicial        : Estado = active   | Main PID = 290
+- Após stop      : Estado = inactive | Main PID = 0
+- Após start     : Estado = active   | Main PID = 847
+- Após restart   : Estado = active   | Main PID = 854
+
+Conclusão: O controle de ciclo de vida via systemd garante transições determinísticas,
+rastreamento automático de PIDs no cgroup da unidade e registro completo de cada evento
+no journald, sendo essencial após alterações de configuração ou janelas de manutenção.
+================================================================================
